@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Noto+Sans+KR:wght@300;400;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    background: #0a0018;
+    font-family: 'Noto Sans KR', sans-serif;
+    overflow-x: hidden;
+    cursor: crosshair;
+    image-rendering: pixelated;
+  }
+
+  .bg-grid {
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(180,100,255,0.08) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(180,100,255,0.08) 1px, transparent 1px);
+    background-size: 8px 8px;
+    pointer-events: none;
+  }
+
+  .stars {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .star {
+    position: absolute;
+    width: 4px; height: 4px;
+    animation: twinkle var(--d,2s) step-end infinite alternate;
+  }
+
+  @keyframes twinkle {
+    from { opacity: 0.2; }
+    to { opacity: 1; }
+  }
+
+  .scanline {
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.18) 2px,
+      rgba(0,0,0,0.18) 4px
+    );
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .container {
+    position: relative;
+    z-index: 5;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 48px;
+  }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    width: 100%;
+    max-width: 680px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 32px;
+    padding: 10px 16px;
+    border: 3px solid #c87fff;
+    box-shadow: 4px 4px 0 #7040b0, inset 0 0 0 1px #7040b0;
+    background: #12003a;
+    image-rendering: pixelated;
+  }
+
+  .topbar-brand {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    color: #c87fff;
+    letter-spacing: 1px;
+  }
+
+  .topbar-date {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    color: #ff9fd4;
+    letter-spacing: 1px;
+  }
+
+  .topbar-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 7px;
+    color: #7fff9f;
+  }
+
+  .status-dot {
+    width: 8px; height: 8px;
+    background: #7fff9f;
+    animation: blink 1s step-end infinite;
+  }
+
+  @keyframes blink {
+    50% { opacity: 0; }
+  }
+
+  /* ── TITLE ── */
+  .site-title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: clamp(14px, 4vw, 26px);
+    color: #fff;
+    text-align: center;
+    letter-spacing: 2px;
+    line-height: 1.5;
+    margin-bottom: 4px;
+    text-shadow:
+      3px 3px 0 #7040b0,
+      6px 6px 0 #400080,
+      0 0 20px rgba(200,127,255,0.6);
+    animation: glitch 4s step-end infinite;
+  }
+
+  @keyframes glitch {
+    0%,90%,100% { text-shadow: 3px 3px 0 #7040b0, 6px 6px 0 #400080, 0 0 20px rgba(200,127,255,0.6); color: #fff; }
+    92% { text-shadow: -3px 3px 0 #ff9fd4, 3px -3px 0 #78b4ff; color: #f0e0ff; }
+    94% { text-shadow: 3px 3px 0 #7040b0, 6px 6px 0 #400080; color: #fff; }
+    96% { text-shadow: -2px -2px 0 #ff9fd4, 3px 3px 0 #78b4ff; color: #ffe0f8; }
+  }
+
+  .site-sub {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    color: rgba(200,127,255,0.55);
+    letter-spacing: 2px;
+    text-align: center;
+    margin-bottom: 28px;
+  }
+
+  /* ── WEEK STRIP ── */
+  .week-strip {
+    width: 100%;
+    max-width: 680px;
+    margin-bottom: 20px;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+  }
+
+  .week-day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 2px;
+    border: 2px solid rgba(200,127,255,0.15);
+    cursor: pointer;
+  }
+
+  .week-day.today {
+    background: rgba(200,127,255,0.12);
+    border: 2px solid #c87fff;
+    box-shadow: 2px 2px 0 #7040b0;
+  }
+
+  .week-day:not(.today) { opacity: 0.35; }
+
+  .week-day-label {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 7px;
+    color: #c87fff;
+  }
+
+  .week-day-num {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 11px;
+    color: #f0e8ff;
+  }
+
+  .week-day-dot {
+    width: 4px; height: 4px;
+    background: #c87fff;
+    opacity: 0;
+  }
+
+  .week-day.today .week-day-dot { opacity: 1; animation: blink 1s step-end infinite; }
+
+  /* ── MAIN CARD ── */
+  .verse-card {
+    width: 100%;
+    max-width: 680px;
+    position: relative;
+    border: 3px solid #c87fff;
+    box-shadow: 6px 6px 0 #400080, 10px 10px 0 rgba(120,60,200,0.2);
+    background: #0e0030;
+    animation: cardIn 0.4s steps(8) both;
+  }
+
+  @keyframes cardIn {
+    from { opacity:0; transform: translateY(16px); }
+    to { opacity:1; transform: translateY(0); }
+  }
+
+  /* pixel corner decorations */
+  .verse-card::before {
+    content: '';
+    position: absolute;
+    top: -3px; left: -3px; right: -3px; bottom: -3px;
+    pointer-events: none;
+    border: 1px solid rgba(200,127,255,0.15);
+  }
+
+  .card-inner {
+    padding: 28px 28px;
+  }
+
+  .verse-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border: 2px solid #ff9fd4;
+    box-shadow: 2px 2px 0 #a0406a;
+    background: rgba(255,100,180,0.1);
+    margin-bottom: 20px;
+  }
+
+  .verse-badge span {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    color: #ff9fd4;
+  }
+
+  .verse-ref {
+    font-family: 'Press Start 2P', monospace;
+    font-size: clamp(11px, 3vw, 16px);
+    color: #c87fff;
+    margin-bottom: 20px;
+    text-shadow: 2px 2px 0 #400080;
+    line-height: 1.6;
+    word-break: keep-all;
+  }
+
+  .verse-text {
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: clamp(15px, 3.5vw, 20px);
+    font-weight: 300;
+    color: #f0e8ff;
+    line-height: 1.9;
+    margin-bottom: 24px;
+    word-break: keep-all;
+    padding-left: 16px;
+    border-left: 4px solid #c87fff;
+    position: relative;
+  }
+
+  /* pixel bracket */
+  .verse-text::before {
+    content: '';
+    position: absolute;
+    left: -4px; top: 0; bottom: 0;
+    width: 4px;
+    background:
+      linear-gradient(#c87fff 4px, transparent 4px) 0 0 / 4px 8px repeat-y,
+      #c87fff;
+    image-rendering: pixelated;
+  }
+
+  .verse-context {
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 12px;
+    color: rgba(200,160,255,0.65);
+    line-height: 1.75;
+    font-weight: 300;
+    padding: 12px 14px;
+    border: 2px solid rgba(200,127,255,0.18);
+    background: rgba(80,30,140,0.12);
+    margin-bottom: 24px;
+  }
+
+  .card-divider {
+    height: 4px;
+    background:
+      repeating-linear-gradient(90deg, #c87fff 0 8px, transparent 8px 16px);
+    margin-bottom: 20px;
+    opacity: 0.4;
+  }
+
+  .card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .verse-num {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    color: rgba(200,127,255,0.4);
+  }
+
+  .btn-group { display: flex; gap: 8px; }
+
+  .btn {
+    padding: 8px 14px;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    cursor: pointer;
+    transition: transform 0.05s steps(1), box-shadow 0.05s steps(1);
+    border: 2px solid;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn:active { transform: translate(2px,2px); box-shadow: none !important; }
+
+  .btn-copy {
+    border-color: #ff9fd4;
+    background: rgba(255,100,180,0.1);
+    color: #ff9fd4;
+    box-shadow: 3px 3px 0 #a0406a;
+  }
+
+  .btn-copy:hover { background: rgba(255,100,180,0.22); }
+
+  .btn-share {
+    border-color: #c87fff;
+    background: rgba(120,60,200,0.15);
+    color: #c87fff;
+    box-shadow: 3px 3px 0 #400080;
+  }
+
+  .btn-share:hover { background: rgba(120,60,200,0.28); }
+
+  /* ── THEMES ── */
+  .themes {
+    width: 100%;
+    max-width: 680px;
+    margin-top: 20px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .theme-tag {
+    padding: 6px 12px;
+    border: 2px solid rgba(200,127,255,0.25);
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    color: rgba(200,127,255,0.6);
+    background: rgba(120,60,200,0.06);
+    cursor: pointer;
+    transition: none;
+    box-shadow: 2px 2px 0 rgba(64,0,128,0.4);
+  }
+
+  .theme-tag:hover, .theme-tag.active {
+    border-color: #c87fff;
+    background: rgba(120,60,200,0.22);
+    color: #c87fff;
+    box-shadow: 3px 3px 0 #400080;
+  }
+
+  /* ── BOTTOM NAV ── */
+  .bottom-nav {
+    width: 100%;
+    max-width: 680px;
+    margin-top: 36px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 16px 8px;
+    border: 2px solid rgba(200,127,255,0.2);
+    background: rgba(30,0,70,0.3);
+    cursor: pointer;
+    box-shadow: 3px 3px 0 rgba(64,0,128,0.3);
+    transition: none;
+  }
+
+  .nav-item:hover {
+    border-color: rgba(200,127,255,0.5);
+    background: rgba(60,10,120,0.3);
+    transform: translate(-1px,-1px);
+    box-shadow: 4px 4px 0 rgba(64,0,128,0.4);
+  }
+
+  .nav-item:active { transform: translate(2px,2px); box-shadow: none; }
+
+  .nav-icon {
+    font-size: 20px;
+    image-rendering: pixelated;
+  }
+
+  .nav-label {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 7px;
+    color: rgba(200,127,255,0.6);
+    letter-spacing: 0.5px;
+    text-align: center;
+    line-height: 1.8;
+  }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(60px);
+    background: #c87fff;
+    color: #0a0018;
+    padding: 10px 20px;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    z-index: 100;
+    border: 2px solid #fff;
+    box-shadow: 4px 4px 0 #400080;
+    transition: transform 0.2s steps(4);
+    white-space: nowrap;
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  .scroll-hint {
+    margin-top: 24px;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    color: rgba(200,127,255,0.3);
+    text-align: center;
+    animation: bounce 1s step-end infinite;
+  }
+
+  @keyframes bounce {
+    0%,100% { transform: translateY(0); opacity:0.3; }
+    50% { transform: translateY(-4px); opacity:0.7; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="scanline"></div>
+<div class="stars" id="stars"></div>
+
+<div class="container">
+
+  <div class="topbar">
+    <span class="topbar-brand">* DAILY WORD</span>
+    <span class="topbar-date" id="topbar-date">--/--/----</span>
+    <span class="topbar-status"><span class="status-dot"></span>LIVE</span>
+  </div>
+
+  <h1 class="site-title">오늘의 말씀</h1>
+  <p class="site-sub">* DAILY BIBLE VERSE * 개역개정 *</p>
+
+  <div class="week-strip" id="week-strip"></div>
+
+  <div class="verse-card" id="verse-card">
+    <div class="card-inner">
+      <div class="verse-badge">
+        <span id="badge-day">오늘의 구절</span>
+      </div>
+      <div class="verse-ref" id="verse-ref">로딩 중...</div>
+      <div class="verse-text" id="verse-text"></div>
+      <div class="verse-context" id="verse-context"></div>
+      <div class="card-divider"></div>
+      <div class="card-footer">
+        <span class="verse-num" id="verse-num">VERSE #000 / 054</span>
+        <div class="btn-group">
+          <button class="btn btn-copy" onclick="copyVerse()">[ 복사 ]</button>
+          <button class="btn btn-share" onclick="shareVerse()">[ 공유 ]</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="themes" id="themes-container"></div>
+
+  <div class="bottom-nav">
+    <div class="nav-item" onclick="loadRandom()">
+      <span class="nav-icon">🎲</span>
+      <span class="nav-label">RANDOM<br>VERSE</span>
+    </div>
+    <div class="nav-item" onclick="showFavorites()">
+      <span class="nav-icon">★</span>
+      <span class="nav-label">SAVE<br>FAV</span>
+    </div>
+    <div class="nav-item" onclick="showInfo()">
+      <span class="nav-icon">✦</span>
+      <span class="nav-label">VERSE<br>INFO</span>
+    </div>
+  </div>
+
+  <div class="scroll-hint">▼ SCROLL ▼</div>
+
+</div>
+
+<div class="toast" id="toast">COPIED!</div>
+
+<script>
+const verses = [
+  { ref:"요한복음 3:16", text:"하나님이 세상을 이처럼 사랑하사 독생자를 주셨으니 이는 그를 믿는 자마다 멸망하지 않고 영생을 얻게 하려 하심이라", context:"하나님의 사랑이 얼마나 크고 깊은지 보여주는 말씀이에요. 우리 한 명 한 명을 위해 아들을 보내실 만큼 사랑하신다는 것, 잊지 마세요.", themes:["사랑","구원","믿음"] },
+  { ref:"빌립보서 4:13", text:"내게 능력 주시는 자 안에서 내가 모든 것을 할 수 있느니라", context:"힘들고 지칠 때 떠올리세요. 내 힘이 아니라 하나님이 주시는 힘으로 오늘을 버텨낼 수 있어요.", themes:["힘","용기","믿음"] },
+  { ref:"시편 23:1", text:"여호와는 나의 목자시니 내게 부족함이 없으리로다", context:"가장 유명한 시편이에요. 하나님이 목자처럼 우리를 인도하시고 필요를 채워주신다는 약속의 말씀이에요.", themes:["평안","인도","신뢰"] },
+  { ref:"예레미야 29:11", text:"여호와의 말씀이니라 너희를 향한 나의 생각을 내가 아나니 평안이요 재앙이 아니니라 너희에게 미래와 희망을 주는 것이니라", context:"하나님은 우리를 향해 좋은 계획을 가지고 계세요. 지금 상황이 어렵더라도 포기하지 마세요.", themes:["희망","미래","계획"] },
+  { ref:"로마서 8:28", text:"우리가 알거니와 하나님을 사랑하는 자 곧 그의 뜻대로 부르심을 입은 자들에게는 모든 것이 합력하여 선을 이루느니라", context:"지금 이해할 수 없는 일들도 결국 하나님 안에서 좋은 방향으로 흘러가고 있어요.", themes:["신뢰","위로","희망"] },
+  { ref:"이사야 40:31", text:"오직 여호와를 앙망하는 자는 새 힘을 얻으리니 독수리가 날개치며 올라감 같을 것이요 달려가도 곤비하지 아니하겠고 걸어가도 피곤하지 아니하리로다", context:"번아웃이 왔을 때 읽으면 좋은 말씀이에요. 하나님을 바라볼 때 새 힘이 채워진다고 약속하셨어요.", themes:["힘","회복","기도"] },
+  { ref:"마태복음 5:9", text:"화평하게 하는 자는 복이 있나니 그들이 하나님의 아들이라 일컬음을 받을 것임이요", context:"갈등 중에 있다면, 먼저 화해의 손을 내밀어 보세요. 하나님은 평화를 만드는 사람을 특별히 여기세요.", themes:["평화","관계","복"] },
+  { ref:"갈라디아서 6:9", text:"우리가 선을 행하되 낙심하지 말지니 포기하지 아니하면 때가 이르매 거두리로다", context:"선한 일을 하다가 지칠 때, 포기하지 말라는 말씀이에요. 반드시 때가 되면 결실이 있어요.", themes:["인내","희망","용기"] },
+  { ref:"잠언 3:5-6", text:"너는 마음을 다하여 여호와를 신뢰하고 네 명철을 의지하지 말라 너는 범사에 그를 인정하라 그리하면 네 길을 지도하시리라", context:"내 판단만 믿지 말고 하나님께 물어보라는 말씀이에요. 큰 결정 앞에 서 있다면, 먼저 기도해봐요.", themes:["신뢰","인도","지혜"] },
+  { ref:"고린도전서 13:4-5", text:"사랑은 오래 참고 사랑은 온유하며 시기하지 아니하며 사랑은 자랑하지 아니하며 교만하지 아니하며 무례히 행하지 아니하며 자기의 유익을 구하지 아니하며", context:"진짜 사랑이 뭔지 알려주는 말씀이에요. 연인 사이, 친구 사이, 가족 사이 모두에 적용돼요.", themes:["사랑","관계","성품"] },
+  { ref:"시편 46:1", text:"하나님은 우리의 피난처시요 힘이시니 환난 중에 만날 큰 도움이시라", context:"힘든 일이 있을 때 하나님께 달려가세요. 그분이 우리의 가장 안전한 피난처예요.", themes:["위로","힘","평안"] },
+  { ref:"마태복음 11:28", text:"수고하고 무거운 짐 진 자들아 다 내게로 오라 내가 너희를 쉬게 하리라", context:"지쳐있다면 예수님이 부르시는 목소리를 들어보세요. 모든 짐을 내려놓고 쉴 수 있는 초대예요.", themes:["위로","쉼","은혜"] },
+  { ref:"빌립보서 4:6-7", text:"아무 것도 염려하지 말고 다만 모든 일에 기도와 간구로 너희 구할 것을 감사함으로 하나님께 아뢰라 그리하면 모든 지각에 뛰어난 하나님의 평강이 너희 마음과 생각을 지키리라", context:"불안할 때 읽으면 좋은 말씀이에요. 걱정 대신 기도를 선택하면 이해할 수 없는 평안이 찾아와요.", themes:["평안","기도","불안"] },
+  { ref:"요한1서 4:18", text:"사랑 안에 두려움이 없고 온전한 사랑이 두려움을 내쫓나니", context:"두렵고 불안한 감정이 든다면, 하나님의 사랑 안에 머물러 보세요. 온전한 사랑은 두려움을 이겨내요.", themes:["사랑","두려움","믿음"] },
+  { ref:"신명기 31:6", text:"강하고 담대하라 두려워하지 말라 그들 앞에서 떨지 말라 이는 네 하나님 여호와 그가 너와 함께 가시며 결코 너를 떠나지 아니하시며 버리지 아니하실 것임이라", context:"새로운 도전 앞에서 겁이 날 때 읽어보세요. 하나님이 함께 가신다는 약속이 있어요.", themes:["용기","동행","힘"] },
+  { ref:"시편 119:105", text:"주의 말씀은 내 발에 등이요 내 길에 빛이니이다", context:"방향을 잃었을 때 성경을 펼쳐보세요. 말씀이 어두운 길을 비춰주는 빛이 되어줄 거예요.", themes:["말씀","인도","지혜"] },
+  { ref:"요한복음 14:6", text:"예수께서 이르시되 내가 곧 길이요 진리요 생명이니 나로 말미암지 않고는 아버지께로 올 자가 없느니라", context:"예수님이 스스로를 소개하신 말씀이에요. 진리와 생명의 근원이 바로 그분이에요.", themes:["믿음","구원","진리"] },
+  { ref:"에베소서 2:8", text:"너희는 그 은혜에 의하여 믿음으로 말미암아 구원을 받았으니 이것은 너희에게서 난 것이 아니요 하나님의 선물이라", context:"구원은 우리가 잘해서 얻는 게 아니에요. 하나님이 먼저 베풀어주신 선물이에요. 감사한 마음으로 받아요.", themes:["은혜","구원","감사"] },
+  { ref:"로마서 12:2", text:"너희는 이 세대를 본받지 말고 오직 마음을 새롭게 함으로 변화를 받아 하나님의 선하시고 기뻐하시고 온전하신 뜻이 무엇인지 분별하도록 하라", context:"세상 흐름을 그냥 따라가지 말고, 말씀으로 생각을 새롭게 하라는 말씀이에요.", themes:["변화","말씀","분별"] },
+  { ref:"시편 37:4", text:"또 여호와를 기뻐하라 그가 네 마음의 소원을 네게 이루어 주시리로다", context:"하나님을 삶의 중심에 두면, 내 마음의 소원도 이루어진대요. 진짜 원하는 게 뭔지 그분께 솔직하게 말해봐요.", themes:["기쁨","소원","믿음"] },
+  { ref:"고린도후서 5:17", text:"그런즉 누구든지 그리스도 안에 있으면 새로운 피조물이라 이전 것은 지나갔으니 보라 새 것이 되었도다", context:"과거의 나, 부끄러운 나에 갇혀있지 않아도 돼요. 그리스도 안에서 완전히 새로운 나로 시작할 수 있어요.", themes:["새로움","변화","구원"] },
+  { ref:"야고보서 1:5", text:"너희 중에 누구든지 지혜가 부족하거든 모든 사람에게 후히 주시고 꾸짖지 아니하시는 하나님께 구하라 그리하면 주시리라", context:"어떻게 해야 할지 모르겠을 때, 지혜를 달라고 기도해보세요. 하나님은 아낌없이 주신대요.", themes:["지혜","기도","믿음"] },
+  { ref:"요한복음 8:32", text:"진리를 알지니 진리가 너희를 자유롭게 하리라", context:"진짜 자유는 진리를 아는 데서 나와요. 거짓 믿음, 왜곡된 생각에서 벗어나 진리 안에 서봐요.", themes:["진리","자유","믿음"] },
+  { ref:"마태복음 6:34", text:"그러므로 내일 일을 위하여 염려하지 말라 내일 일은 내일이 염려할 것이요 한 날의 괴로움은 그 날로 족하니라", context:"내일 걱정으로 오늘을 망치지 말아요. 오늘 하루에 집중하는 것, 하나님이 원하시는 삶의 방식이에요.", themes:["현재","불안","평안"] },
+  { ref:"시편 27:1", text:"여호와는 나의 빛이요 나의 구원이시니 내가 누구를 두려워하리요 여호와는 내 생명의 능력이시니 내가 누구를 무서워하리요", context:"두려운 것들이 있어도 하나님이 함께 계시면 달라요. 나의 빛이 되시는 그분과 함께 오늘을 살아가요.", themes:["용기","두려움","믿음"] },
+  { ref:"이사야 41:10", text:"두려워하지 말라 내가 너와 함께 함이라 놀라지 말라 나는 네 하나님이 됨이라 내가 너를 굳세게 하리라 참으로 너를 도와 주리라 참으로 나의 의로운 오른손으로 너를 붙들리라", context:"하나님이 직접 하시는 말씀이에요. 지금 무서운 것들이 있어도, 하나님이 붙드신다는 약속이에요.", themes:["위로","동행","힘"] },
+  { ref:"빌립보서 4:4", text:"주 안에서 항상 기뻐하라 내가 다시 말하노니 기뻐하라", context:"기쁘지 않은 상황에서도 기뻐할 수 있는 이유가 있어요. 주님 안에 있다는 것 자체가 이유예요.", themes:["기쁨","믿음","찬양"] },
+  { ref:"히브리서 11:1", text:"믿음은 바라는 것들의 실상이요 보이지 않는 것들의 증거니", context:"믿음이 뭔지 성경이 직접 정의해주는 말씀이에요. 보이지 않아도 믿는 것, 그것이 믿음이에요.", themes:["믿음","희망","신앙"] },
+  { ref:"요한복음 15:13", text:"사람이 친구를 위하여 자기 목숨을 버리면 이보다 더 큰 사랑이 없나니", context:"예수님이 우리를 위해 하신 일이 바로 이 말씀이에요. 그분의 사랑이 어느 정도인지 알 수 있어요.", themes:["사랑","희생","은혜"] },
+  { ref:"로마서 8:37", text:"그러나 이 모든 일에 우리를 사랑하시는 이로 말미암아 우리가 넉넉히 이기느니라", context:"어려운 상황들이 있어도, 하나님의 사랑 안에서 우리는 이길 수 있어요. 넉넉히, 충분히 이겨낼 수 있어요.", themes:["승리","사랑","힘"] },
+  { ref:"시편 34:18", text:"여호와는 마음이 상한 자에게 가까이 하시고 충심으로 통회하는 자를 구원하시는도다", context:"마음이 상했을 때 하나님은 더 가까이 오세요. 약할 때, 힘들 때가 오히려 하나님과 가까워지는 순간이에요.", themes:["위로","치유","사랑"] },
+  { ref:"누가복음 1:37", text:"대저 하나님의 모든 말씀은 능하지 못하심이 없느니라", context:"불가능해 보이는 상황에서도 하나님께는 불가능이 없어요. 포기하기 전에 하나님께 한 번 더 맡겨봐요.", themes:["믿음","기적","하나님"] },
+  { ref:"마태복음 5:14", text:"너희는 세상의 빛이라 산 위에 있는 동네가 숨겨지지 못할 것이요", context:"우리 한 명 한 명이 세상의 빛이에요. 오늘도 내가 있는 자리에서 빛을 발해봐요.", themes:["사명","빛","존재"] },
+  { ref:"시편 139:14", text:"내가 주께 감사하옴은 나를 지으심이 심히 기묘하심이라 주께서 하시는 일이 기이함을 내 영혼이 잘 아나이다", context:"나 자신을 별로라고 생각하는 날, 이 말씀을 읽어봐요. 하나님이 나를 정말 정성껏 만드셨어요.", themes:["자존감","창조","감사"] },
+  { ref:"에베소서 4:32", text:"서로 친절하게 하며 불쌍히 여기며 서로 용서하기를 하나님이 그리스도 안에서 너희를 용서하심과 같이 하라", context:"용서하기 힘든 사람이 있어요? 내가 먼저 하나님께 용서받은 사람임을 기억해봐요.", themes:["용서","관계","사랑"] },
+  { ref:"요한복음 10:10", text:"내가 온 것은 양으로 생명을 얻게 하고 더 풍성히 얻게 하려는 것이라", context:"예수님이 오신 목적은 우리가 풍성한 삶을 살도록 하기 위해서예요. 억압이 아닌 생명이에요.", themes:["생명","풍성함","구원"] },
+  { ref:"야고보서 4:8", text:"하나님을 가까이하라 그리하면 너희를 가까이하시리라", context:"하나님과의 관계도 내가 먼저 다가가는 게 필요해요. 기도, 말씀, 예배로 가까이 나아가면 그분도 가까이 오세요.", themes:["기도","관계","믿음"] },
+  { ref:"잠언 4:23", text:"모든 지킬 만한 것 중에 더욱 네 마음을 지키라 생명의 근원이 이에서 남이니라", context:"SNS, 미디어, 사람들의 말... 마음에 무엇을 담느냐가 삶을 만들어요. 마음을 잘 관리하는 것이 중요해요.", themes:["마음","지혜","삶"] },
+  { ref:"마태복음 7:7", text:"구하라 그리하면 너희에게 주실 것이요 찾으라 그리하면 찾아낼 것이요 문을 두드리라 그리하면 너희에게 열릴 것이니", context:"기도는 거창한 게 아니에요. 그냥 필요한 걸 솔직하게 구해봐요. 하나님은 들으세요.", themes:["기도","믿음","응답"] },
+  { ref:"골로새서 3:23", text:"무슨 일을 하든지 마음을 다하여 주께 하듯 하고 사람에게 하듯 하지 말라", context:"공부든 일이든, 보는 사람이 없어도 최선을 다하는 이유가 여기 있어요. 하나님께 하는 것처럼요.", themes:["성실","일","삶"] },
+  { ref:"요한복음 16:33", text:"이것을 너희에게 이르는 것은 너희로 내 안에서 평안을 누리게 하려 함이라 세상에서는 너희가 환난을 당하나 담대하라 내가 세상을 이기었노라", context:"세상이 힘들다는 걸 예수님도 아세요. 그래도 담대하라고 하세요. 이미 이기셨으니까요.", themes:["평안","담대","승리"] },
+  { ref:"로마서 5:8", text:"우리가 아직 죄인 되었을 때에 그리스도께서 우리를 위하여 죽으심으로 하나님께서 우리에 대한 자기의 사랑을 확증하셨느니라", context:"완벽해지고 나서 사랑받는 게 아니에요. 있는 그대로의 나를 먼저 사랑해주셨어요.", themes:["사랑","은혜","구원"] },
+  { ref:"시편 121:1-2", text:"내가 산을 향하여 눈을 들리라 나의 도움이 어디서 올까 나의 도움은 천지를 만드신 여호와에게서로다", context:"힘든 상황에서 누구에게 도움을 구하나요? 가장 든든한 도움은 하나님께서 주세요.", themes:["도움","신뢰","믿음"] },
+  { ref:"히브리서 4:16", text:"그러므로 우리는 긍휼하심을 받고 때를 따라 돕는 은혜를 얻기 위하여 은혜의 보좌 앞에 담대히 나아갈 것이니라", context:"기도할 때 주눅들지 않아도 돼요. 담대하게 하나님 앞에 나아가도 된대요.", themes:["기도","은혜","믿음"] },
+  { ref:"요한1서 3:1", text:"보라 아버지께서 어떠한 사랑을 우리에게 베푸사 하나님의 자녀라 일컬음을 받게 하셨는가 우리가 그러하도다", context:"나는 하나님의 자녀예요. 이 정체성이 흔들리지 않으면, 다른 것들이 흔들려도 괜찮아요.", themes:["정체성","사랑","자녀"] },
+  { ref:"시편 51:10", text:"하나님이여 내 속에 정한 마음을 창조하시고 내 안에 정직한 영을 새롭게 하소서", context:"실수하고 넘어졌을 때 드리는 기도예요. 새로운 마음, 새로운 시작을 구해봐요.", themes:["회개","새로움","기도"] },
+  { ref:"잠언 16:9", text:"사람이 마음으로 자기의 길을 계획할지라도 그의 걸음을 인도하시는 이는 여호와시니라", context:"계획을 세우고 노력하는 건 중요해요. 하지만 결국 인도하시는 분은 하나님이에요.", themes:["인도","믿음","계획"] },
+  { ref:"이사야 43:2", text:"네가 물 가운데로 지날 때에 내가 너와 함께 할 것이라 강을 건널 때에 물이 너를 침몰하지 못할 것이며", context:"힘든 상황을 '없애주겠다'가 아니라 '함께 지나겠다'는 약속이에요. 어떤 상황에서도 혼자가 아니에요.", themes:["동행","위로","믿음"] },
+  { ref:"에베소서 6:10", text:"끝으로 너희가 주 안에서와 그 힘의 능력으로 강건하여지고", context:"내 힘으로 강해지려 하지 말고, 주님 안에서 강해져요. 가장 튼튼한 힘의 근원이에요.", themes:["힘","믿음","승리"] },
+  { ref:"잠언 18:10", text:"여호와의 이름은 견고한 망대라 의인은 그리로 달려가서 안전함을 얻느니라", context:"위험하고 무서운 순간, 하나님의 이름을 부르는 것이 가장 강력한 피난처예요.", themes:["보호","믿음","평안"] },
+  { ref:"골로새서 3:17", text:"또 무엇을 하든지 말에나 일에나 다 주 예수의 이름으로 하고 그를 힘입어 하나님 아버지께 감사하라", context:"공부, 일, 관계, 취미... 무엇을 하든 주님의 이름으로 하는 것. 그게 신앙이 일상이 되는 방법이에요.", themes:["삶","일상","감사"] },
+  { ref:"요한복음 13:34", text:"새 계명을 너희에게 주노니 서로 사랑하라 내가 너희를 사랑한 것 같이 너희도 서로 사랑하라", context:"예수님이 주신 새 계명이에요. 어렵지만 가장 중요한 것, 서로 사랑하는 것이에요.", themes:["사랑","관계","계명"] },
+  { ref:"미가 6:8", text:"사람아 주께서 선한 것이 무엇임을 네게 보이셨나니 여호와께서 네게 구하시는 것은 오직 정의를 행하며 인자를 사랑하며 겸손하게 네 하나님과 함께 행하는 것이 아니냐", context:"신앙생활이 복잡하게 느껴질 때 읽어봐요. 하나님이 원하시는 것은 생각보다 단순해요.", themes:["공의","겸손","삶"] },
+  { ref:"시편 16:11", text:"주께서 생명의 길을 내게 보이시리니 주의 앞에는 충만한 기쁨이 있고 주의 오른쪽에는 영원한 즐거움이 있나이다", context:"진정한 기쁨과 즐거움의 근원은 하나님이에요. 세상 것들로 채우려다 지친 마음, 하나님께 가져가봐요.", themes:["기쁨","생명","찬양"] },
+  { ref:"로마서 15:13", text:"소망의 하나님이 모든 기쁨과 평강을 믿음 안에서 너희에게 충만하게 하사 성령의 능력으로 소망이 넘치게 하시기를 원하노라", context:"기쁨도, 평강도, 소망도... 다 하나님이 채워주시는 거예요. 오늘 그 충만함을 경험해봐요.", themes:["소망","평강","성령"] },
+];
+
+const allThemes = [...new Set(verses.flatMap(v => v.themes))].sort();
+
+function getDayOfYear(date) {
+  const start = new Date(date.getFullYear(), 0, 0);
+  return Math.floor((date - start) / 86400000);
+}
+
+const today = new Date();
+let currentVerseIdx = getDayOfYear(today) % verses.length;
+let currentVerse = verses[currentVerseIdx];
+
+function renderVerse(v, idx) {
+  document.getElementById('verse-ref').textContent = v.ref;
+  document.getElementById('verse-text').textContent = v.text;
+  document.getElementById('verse-context').textContent = v.context;
+  document.getElementById('verse-num').textContent =
+    'VERSE #' + String(idx+1).padStart(3,'0') + ' / ' + String(verses.length).padStart(3,'0');
+  const days = ['일','월','화','수','목','금','토'];
+  document.getElementById('badge-day').textContent = days[today.getDay()] + '요일의 말씀';
+  const card = document.getElementById('verse-card');
+  card.style.animation = 'none';
+  card.offsetHeight;
+  card.style.animation = 'cardIn 0.4s steps(8) both';
+}
+
+function renderDate() {
+  const y = today.getFullYear();
+  const m = String(today.getMonth()+1).padStart(2,'0');
+  const d = String(today.getDate()).padStart(2,'0');
+  document.getElementById('topbar-date').textContent = y + '.' + m + '.' + d;
+}
+
+function renderWeekStrip() {
+  const strip = document.getElementById('week-strip');
+  const days = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+  const dow = today.getDay();
+  const startDate = new Date(today);
+  startDate.setDate(today.getDate() - dow);
+  strip.innerHTML = '';
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(startDate);
+    d.setDate(startDate.getDate() + i);
+    const isToday = i === dow;
+    const div = document.createElement('div');
+    div.className = 'week-day' + (isToday ? ' today' : '');
+    div.innerHTML =
+      '<span class="week-day-label">' + days[i] + '</span>' +
+      '<span class="week-day-num">' + d.getDate() + '</span>' +
+      '<div class="week-day-dot"></div>';
+    strip.appendChild(div);
+  }
+}
+
+function renderThemes() {
+  const container = document.getElementById('themes-container');
+  container.innerHTML = '';
+  allThemes.forEach(t => {
+    const tag = document.createElement('div');
+    tag.className = 'theme-tag';
+    tag.textContent = '#' + t;
+    tag.onclick = () => filterByTheme(t, tag);
+    container.appendChild(tag);
+  });
+}
+
+function filterByTheme(theme, el) {
+  const isActive = el.classList.contains('active');
+  document.querySelectorAll('.theme-tag').forEach(t => t.classList.remove('active'));
+  if (!isActive) {
+    el.classList.add('active');
+    const filtered = verses.filter(v => v.themes.includes(theme));
+    const idx = getDayOfYear(today) % filtered.length;
+    const original = verses.indexOf(filtered[idx]);
+    currentVerse = filtered[idx];
+    renderVerse(currentVerse, original);
+  } else {
+    currentVerse = verses[currentVerseIdx];
+    renderVerse(currentVerse, currentVerseIdx);
+  }
+}
+
+function copyVerse() {
+  const text = currentVerse.ref + '\n"' + currentVerse.text + '"\n\n— 개역개정 성경';
+  navigator.clipboard.writeText(text).catch(() => {});
+  showToast('COPIED! ✦');
+}
+
+function shareVerse() {
+  if (navigator.share) {
+    navigator.share({ title: '오늘의 말씀', text: currentVerse.ref + '\n"' + currentVerse.text + '"' }).catch(() => {});
+  } else { copyVerse(); }
+}
+
+function loadRandom() {
+  document.querySelectorAll('.theme-tag').forEach(t => t.classList.remove('active'));
+  const idx = Math.floor(Math.random() * verses.length);
+  currentVerse = verses[idx];
+  renderVerse(currentVerse, idx);
+  showToast('RANDOM VERSE! 🎲');
+}
+
+function showFavorites() { showToast('COMING SOON ★'); }
+function showInfo() { showToast('개역개정 * ' + verses.length + ' VERSES'); }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function createStars() {
+  const container = document.getElementById('stars');
+  const colors = ['#c87fff','#ff9fd4','#78b4ff','#fff9b0','#9fffe0'];
+  for (let i = 0; i < 60; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    s.style.cssText =
+      'left:' + Math.random()*100 + '%;' +
+      'top:' + Math.random()*100 + '%;' +
+      'background:' + colors[Math.floor(Math.random()*colors.length)] + ';' +
+      '--d:' + (Math.random()*2+0.5).toFixed(1) + 's;' +
+      'animation-delay:' + (Math.random()*2).toFixed(1) + 's;';
+    container.appendChild(s);
+  }
+}
+
+createStars();
+renderDate();
+renderWeekStrip();
+renderVerse(verses[currentVerseIdx], currentVerseIdx);
+renderThemes();
+</script>
+</body>
+</html>
